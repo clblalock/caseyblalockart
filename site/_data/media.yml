@@ -1,0 +1,21 @@
+- type: image
+  title: Printmaking
+  link: /artwork/printmaking/
+  image: /assets/design/fronds.svg
+  alt: A repeat pattern of ivory fronds on forest green
+  columns: 4
+  order: 10
+- type: image
+  title: Drawing & painting
+  link: /artwork/drawing-painting/
+  image: /assets/design/shapes.svg
+  alt: A study in clay, gold and sage shapes
+  columns: 4
+  order: 20
+- type: image
+  title: Sketchbook
+  link: /artwork/sketchbook/
+  image: /assets/design/stems.svg
+  alt: Overlapping stems drawn in fine lines on cream
+  columns: 4
+  order: 30

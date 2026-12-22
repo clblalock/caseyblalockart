@@ -1,0 +1,19 @@
+<section data-carousel aria-label="{{ include.item.title | escape }}">
+  <div aria-live="polite" aria-atomic="true">
+    {% for slide in include.item.slides %}
+      <figure{% unless forloop.first %} hidden{% endunless %}>
+        {% if slide.link %}<a href="{% include url.html path=slide.link %}">{% endif %}
+        <img src="{{ slide.image | relative_url }}" alt="{{ slide.alt | escape }}" {% if forloop.first %}fetchpriority="high"{% else %}loading="lazy"{% endif %}>
+        {% if slide.link %}</a>{% endif %}
+        <figcaption>
+          <span class="count">{{ forloop.index | prepend: '0' | slice: -2, 2 }} / {{ forloop.length | prepend: '0' | slice: -2, 2 }}</span>
+          <span>{{ slide.title | escape }}{% if slide.image contains '/design/' %} <span class="sample">· Placeholder</span>{% endif %}</span>
+        </figcaption>
+      </figure>
+    {% endfor %}
+  </div>
+  <div class="controls" hidden>
+    <button type="button" aria-label="Previous slide">{% include arrow.html %}</button>
+    <button type="button" aria-label="Next slide">{% include arrow.html %}</button>
+  </div>
+</section>

@@ -1,0 +1,12 @@
+---
+layout: default
+---
+<header class="page-head">
+  {% if page.parent %}<a class="back" href="{{ '/artwork/' | relative_url }}">← Artwork</a>{% endif %}
+  <h1>{{ page.title | escape }}</h1>
+  {% if page.description %}<p>{{ page.description | escape }}</p>{% endif %}
+</header>
+{% assign body = content | strip %}
+{% if body != empty %}<div class="prose">{{ content }}</div>{% endif %}
+{% if page.components %}{% assign components = site.data[page.components] %}{% include grid.html blocks=components %}{% endif %}
+{% if page.blocks %}{% include grid.html blocks=page.blocks %}{% endif %}

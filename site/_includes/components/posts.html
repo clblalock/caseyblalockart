@@ -1,0 +1,12 @@
+{% if include.item.title %}{% include components/heading.html item=include.item %}{% endif %}
+{% assign heading = "h2" %}
+{% if include.item.title %}{% assign heading = "h3" %}{% endif %}
+{% for entry in site.posts limit:include.item.limit %}
+  <a class="entry" href="{{ entry.url | relative_url }}">
+    <span class="label">{% include date.html entry=entry %}</span>
+    <div><{{ heading }}>{{ entry.title | escape }}</{{ heading }}><p>{{ entry.description | default: entry.excerpt | strip_html | escape }}</p></div>
+    {% include arrow.html %}
+  </a>
+{% else %}
+  <p>There are no entries yet.</p>
+{% endfor %}

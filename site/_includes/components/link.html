@@ -1,0 +1,4 @@
+<a class="tile" href="{% include url.html path=include.item.link %}">
+  <h2>{{ include.item.title | escape }} {% include arrow.html %}</h2>
+  {% if include.item.description %}<p>{{ include.item.description | escape }}</p>{% endif %}
+</a>

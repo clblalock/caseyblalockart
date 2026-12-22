@@ -1,0 +1,5 @@
+---
+layout: default
+---
+<h1 class="sr-only">{{ site.title | escape }} — Art and writing</h1>
+{% assign components = site.data[page.components] %}{% include grid.html blocks=components %}

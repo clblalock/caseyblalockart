@@ -1,0 +1,23 @@
+title: Casey Blalock
+description: Artwork, creative experiments and writing by Casey Blalock.
+source: site
+baseurl: "/caseyblalockart"
+url: ""
+permalink: /journal/:title/
+strict_front_matter: true
+liquid:
+  error_mode: strict
+
+artwork_max_dimension: 1000
+collections:
+  artwork:
+    output: true
+    permalink: /artwork/:name/
+defaults:
+  - scope: {path: "", type: pages}
+    values: {layout: page}
+  - scope: {path: "", type: posts}
+    values: {layout: post}
+  - scope: {path: "", type: artwork}
+    values: {layout: artwork}
+exclude: [README.md, AGENTS.md, private, originals]

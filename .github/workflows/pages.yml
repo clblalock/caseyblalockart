@@ -1,0 +1,50 @@
+name: Check and optionally publish website
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish this reviewed main branch build to GitHub Pages
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python3 -m pip install -r requirements.txt
+      - run: python3 scripts/test.py
+      - run: bundle exec jekyll build
+        env:
+          JEKYLL_ENV: production
+      - run: python3 scripts/audit.py
+      - uses: actions/upload-pages-artifact@v4
+        if: inputs.publish && github.ref == 'refs/heads/main'
+        with:
+          path: _site
+  deploy:
+    needs: build
+    if: inputs.publish && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy reviewed site
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,4 @@
+{% if include.item.style == 'introduction' %}{% include sprig.html %}{% endif %}
+<h2>{{ include.item.title | escape }}{% if include.item.emphasis %} <em>{{ include.item.emphasis | escape }}</em>{% endif %}</h2>
+<p>{{ include.item.description | escape }}</p>
+{% if include.item.link %}<a class="button" href="{% include url.html path=include.item.link %}">{{ include.item.action | default: "Read more" | escape }} {% include arrow.html %}</a>{% endif %}

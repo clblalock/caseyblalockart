@@ -1,0 +1,4 @@
+<div class="prose">
+  {% if include.item.title %}<h2>{{ include.item.title | escape }}</h2>{% endif %}
+  {{ include.item.body | markdownify }}
+</div>

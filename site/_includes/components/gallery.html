@@ -1,0 +1,19 @@
+{% assign works = site.artwork | sort: 'year' | reverse %}
+{% if include.item.series %}{% assign works = works | where: "series", include.item.series %}{% endif %}
+{% if include.item.featured %}{% assign works = works | where: "featured", true %}{% endif %}
+{% if include.item.title %}<h2>{{ include.item.title | escape }}</h2>{% endif %}
+{% if works.size > 0 %}
+<div class="works">
+  {% for work in works %}
+    <a class="card" href="{{ work.url | relative_url }}">
+      <img loading="lazy" src="{{ work.images.first.image | relative_url }}" alt="{{ work.images.first.alt | escape }}">
+      <h3>{{ work.title | escape }}</h3><p>{{ work.medium | escape }} {{ work.year | escape }}</p>
+    </a>
+  {% endfor %}
+</div>
+{% else %}
+  <div class="empty">
+    {% if include.item.image %}<div class="frame"><img src="{{ include.item.image | relative_url }}" alt=""><span class="badge">Placeholder</span></div>{% endif %}
+    <p>There are no works on view here yet. <a href="{{ '/journal/' | relative_url }}">Visit the journal</a></p>
+  </div>
+{% endif %}

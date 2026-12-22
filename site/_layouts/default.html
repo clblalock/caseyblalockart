@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% unless page.layout == 'home' %}{{ page.title | escape }} · {% endunless %}{{ site.title | escape }}</title>
+  <meta name="description" content="{{ page.description | default: site.description | escape }}">
+  <link rel="icon" href="{{ '/assets/design/mark.svg' | relative_url }}">
+  <link rel="stylesheet" href="{{ '/assets/site.css' | relative_url }}">
+  <script defer src="{{ '/assets/site.js' | relative_url }}"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="wrap masthead">
+    <a class="brand" href="{{ '/' | relative_url }}"><img src="{{ '/assets/design/mark.svg' | relative_url }}" alt="" width="44" height="44">{{ site.title | escape }}</a>
+    <button hidden class="menu" aria-expanded="false" aria-controls="nav">Menu <span aria-hidden="true"></span></button>
+    <nav id="nav" aria-label="Main">
+      {% for item in site.data.navigation %}
+        <a href="{% include url.html path=item.link %}" {% if page.url == item.link %}aria-current="page"{% elsif item.link != '/' and page.url contains item.link %}aria-current="location"{% endif %}>{{ item.title | escape }}</a>
+      {% endfor %}
+    </nav>
+  </header>
+  <main id="main" class="wrap">{{ content }}</main>
+  <footer class="wrap">
+    <div class="end"><span>© {{ site.time | date: '%Y' }} {{ site.title | escape }}</span>
+      <a href="{{ '/copyright/' | relative_url }}">Copyright &amp; permitted use</a>
+      <a href="{{ '/contact/' | relative_url }}">Contact {% include arrow.html %}</a>
+    </div>
+    {% if site.data.preview.enabled %}<p class="preview">Site preview · Text is provisional. Decorative placeholders are not Casey’s artwork.</p>{% endif %}
+  </footer>
+</body>
+</html>

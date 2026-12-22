@@ -1,0 +1,46 @@
+- type: text
+  order: 10
+  columns: 5
+  rows: 1
+  visible: true
+  style: introduction
+  title: "Art, notes &"
+  emphasis: "experiments."
+  description: A place for prints, drawings, paintings, and the little discoveries in between.
+  link: /artwork/
+  action: Explore artwork
+
+- type: carousel
+  order: 20
+  columns: 7
+  title: Studio highlights
+  slides:
+    - title: Printmaking
+      image: /assets/design/hills.svg
+      link: /artwork/printmaking/
+      alt: Decorative silhouette of leaves against a clay sun and rolling green hills
+    - title: Drawing & painting
+      image: /assets/design/shapes.svg
+      link: /artwork/drawing-painting/
+      alt: Overlapping clay and sage shapes with a loose contour line
+    - title: Sketchbook
+      image: /assets/design/stems.svg
+      link: /artwork/sketchbook/
+      alt: A pattern of fine botanical outlines on warm paper
+
+- type: heading
+  order: 30
+  title: Browse by medium
+  link: /artwork/
+  action: All artwork
+
+- type: group
+  order: 40
+  source: media
+
+- type: posts
+  title: From the journal
+  order: 50
+  limit: 2
+  link: /journal/
+  action: All entries

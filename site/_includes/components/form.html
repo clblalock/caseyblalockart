@@ -1,0 +1,37 @@
+{% assign form = site.data.forms[include.item.form] %}
+{% assign protocol = form.endpoint | slice: 0, 8 %}
+{% if protocol == 'https://' %}
+<form action="{{ form.endpoint | escape }}" method="post">
+{% else %}
+<div class="offline">
+  <p role="note">This form is a preview. It’s turned off and can’t send or save your information.</p>
+{% endif %}
+<fieldset {% unless protocol == 'https://' %}disabled{% endunless %}>
+  <legend>{{ form.title | escape }}</legend>
+  {% for field in form.fields %}
+    {% capture rules %}{% if field.required %} required{% endif %}{% if field.maxlength %} maxlength="{{ field.maxlength }}"{% endif %}{% if field.pattern %} pattern="{{ field.pattern | escape }}"{% endif %}{% endcapture %}
+    {% capture label %}{{ field.label | escape }}{% if field.required %} (required){% endif %}{% endcapture %}
+    {% if field.type == 'radio' %}
+      <fieldset><legend>{{ label }}</legend>
+      {% for choice in field.options %}
+        <label class="choice"><input type="radio" name="{{ field.name }}" value="{{ choice | escape }}"{{ rules }}> {{ choice | escape }}</label>
+      {% endfor %}
+      </fieldset>
+    {% elsif field.type == 'checkbox' %}
+      <label class="choice"><input type="checkbox" name="{{ field.name }}" value="yes"{{ rules }}> {{ label }}</label>
+    {% else %}
+      <label>{{ label }}
+        {% case field.type %}
+        {% when 'textarea' %}<textarea name="{{ field.name }}" rows="5"{{ rules }}></textarea>
+        {% when 'select' %}<select name="{{ field.name }}"{{ rules }}>
+          <option value="">Choose a topic</option>
+          {% for choice in field.options %}<option>{{ choice | escape }}</option>{% endfor %}
+        </select>
+        {% else %}<input name="{{ field.name }}" type="{{ field.type }}"{{ rules }}>
+        {% endcase %}
+      </label>
+    {% endif %}
+  {% endfor %}
+  {% if protocol == 'https://' %}<button class="button" type="submit">{{ form.action | escape }} {% include arrow.html %}</button>{% endif %}
+</fieldset>
+{% if protocol == 'https://' %}</form>{% else %}</div>{% endif %}

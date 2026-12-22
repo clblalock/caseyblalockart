@@ -1,0 +1,10 @@
+{% assign blocks = include.blocks | sort: 'order' %}
+<div class="grid">
+  {% for block in blocks %}
+    {% if block.visible == false %}{% continue %}{% endif %}
+    <div class="block {{ block.type | escape }} {{ block.style | escape }}" style="--columns:{{ block.columns | default: 12 | at_least: 1 | at_most: 12 }};--rows:{{ block.rows | default: 1 | at_least: 1 }}">
+      {% assign template = block.type | prepend: 'components/' | append: '.html' %}
+      {% include {{ template }} item=block %}
+    </div>
+  {% endfor %}
+</div>

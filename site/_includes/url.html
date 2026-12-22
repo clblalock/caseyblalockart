@@ -1,0 +1,2 @@
+{%- assign start = include.path | slice: 0 -%}
+{%- if start == '/' -%}{{ include.path | relative_url | escape }}{%- else -%}{{ include.path | escape }}{%- endif -%}

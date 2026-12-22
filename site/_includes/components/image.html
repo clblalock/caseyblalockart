@@ -1,0 +1,8 @@
+{% if include.item.link %}<a class="card" href="{% include url.html path=include.item.link %}">{% endif %}
+<div class="frame">
+  <img loading="lazy" src="{{ include.item.image | relative_url }}" alt="{{ include.item.alt | escape }}">
+  {% if include.item.image contains '/design/' %}<span class="badge">Placeholder</span>{% endif %}
+</div>
+<h2>{{ include.item.title | escape }} {% if include.item.link %}{% include arrow.html %}{% endif %}</h2>
+{% if include.item.description %}<p>{{ include.item.description | escape }}</p>{% endif %}
+{% if include.item.link %}</a>{% endif %}

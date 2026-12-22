@@ -1,0 +1,15 @@
+contact:
+  title: Get in touch
+  endpoint: ""
+  action: Send message
+  fields:
+    - {name: name, type: text, label: Name, required: true, maxlength: 100}
+    - {name: email, type: email, label: Email, required: true}
+    - name: topic
+      label: Topic
+      type: select
+      options: [Artwork, Permission to use a work, Other]
+      required: true
+    - {name: message, type: textarea, label: Message, required: true, maxlength: 3000}
+    - {name: reply, type: radio, label: "Would you like a reply?", options: ["Yes", "No"]}
+    - {name: copy, type: checkbox, label: Email me a copy}
