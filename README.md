@@ -2,7 +2,7 @@
 
 A Jekyll website for artwork, studio experiments, personal writing and links. The homepage is a twelve-column grid configured in YAML. The site uses local system fonts and no client-side libraries.
 
-This is a local preview. The decorative SVGs are labeled design placeholders. The text and policy are provisional, both journal entries are samples, the contact form is disabled, and there are **zero approved artwork images** in the starter site. Keep all originals and private drafts outside the repository.
+This is a local preview. The decorative SVGs are labeled design placeholders. The text and policy are provisional, both journal entries are samples, the contact form is disabled, and there are **zero artwork photos** in the starter site. Keep all originals and private drafts outside the repository.
 
 ## Local preview
 
@@ -28,14 +28,14 @@ JEKYLL_ENV=production bundle exec jekyll build
 python3 scripts/audit.py
 ```
 
-The tests build temporary copies, including mock approval records and synthetic pixels. The production command rebuilds `_site/` from the actual source. The audit checks local references, IDs, image attributes, page headings and output paths. Check layout, keyboard navigation and external destinations manually. Never deploy the test copies.
+The tests build temporary copies, including sample gallery entries and synthetic pixels. The production command rebuilds `_site/` from the actual source. The audit checks local references, IDs, image attributes, page headings and output paths. Check layout, keyboard navigation and external destinations manually. Never deploy the test copies.
 
 ## Editing guide
 
 - [Architecture](ARCHITECTURE.md) explains the rendering path, theme and dependencies.
 - [Content management](CONTENT_MANAGEMENT.md) covers Markdown, new pages, posts, navigation and forms.
 - [Layout configuration](LAYOUT_CONFIGURATION.md) covers the homepage and component options.
-- [Artwork protection](ARTWORK_PROTECTION.md) describes preparation, human review, approval and limitations.
+- [Artwork protection](ARTWORK_PROTECTION.md) covers JPEG export for the website, Etsy, Big Cartel and Shopify, optional Glaze, and the [one-page checklist](PHOTO_CHECKLIST.pdf).
 - [Deployment](DEPLOYMENT.md) covers the GitHub Pages workflow and root crawler file.
 
 Follow [AGENTS.md](AGENTS.md). Do not merge or publish without explicit approval.

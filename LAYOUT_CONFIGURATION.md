@@ -32,7 +32,7 @@ For example, to widen the opening text and narrow the carousel, change their col
 | `carousel` | Accessible `title` and a nonempty `slides` list of local `image`, `alt`, `title` and optional `link` |
 | `group` | `source` names another data file for a nested grid. Avoid circular references. |
 
-Use `style` for a CSS class, such as `sage`, `clay`, or the opening text’s `introduction`. Use the artwork workflow for every image of a work. Do not embed unapproved images in HTML, Markdown or CSS.
+Use `style` for a CSS class, such as `sage`, `clay`, or the opening text’s `introduction`. Use [web-sized copies](ARTWORK_PROTECTION.md#quick-export) for artwork. Keep originals and drafts outside the repository.
 
 ## Create a component
 

@@ -4,8 +4,7 @@ require "open3"
 
 Jekyll::Hooks.register :site, :post_read do |site|
   records = site.collections.fetch("artwork").docs.map do |work|
-    work.data.slice("published", "approved", "glaze", "images", "copyright", "watermark")
-        .merge("record" => work.relative_path)
+    { "record" => work.relative_path, "images" => work.data["images"] }
   end
   manifest = {
     source: site.source,

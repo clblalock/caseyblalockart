@@ -6,7 +6,9 @@ layout: default
   <h1>{{ page.title | escape }}</h1>
   {% for photo in page.images %}
     <figure><img src="{{ photo.image | relative_url }}" alt="{{ photo.alt | escape }}">
-      <figcaption>{{ photo.caption | escape }} © {{ page.copyright | escape }}</figcaption>
+      {% if photo.caption or page.copyright %}
+        <figcaption>{{ photo.caption | escape }}{% if page.copyright %} © {{ page.copyright | escape }}{% endif %}</figcaption>
+      {% endif %}
     </figure>
   {% endfor %}
   <div class="prose">

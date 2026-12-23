@@ -7,10 +7,95 @@ import tempfile
 import unittest
 
 import yaml
-from PIL import Image
+from PIL import Image, PngImagePlugin
 
-from artwork import COPYRIGHT, digest
+from artwork import COPYRIGHT, check_jpeg
 from audit import audit
+
+
+class PhotoTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name).resolve()
+        self.source = self.root / "gimp.png"
+        metadata = PngImagePlugin.PngInfo()
+        metadata.add_text("Comment", "private")
+        Image.new("RGB", (2800, 2100), "green").save(self.source, pnginfo=metadata)
+
+    def run_tool(self, *args, rejection=None):
+        result = subprocess.run([sys.executable, "scripts/artwork.py", *args],
+                                text=True, capture_output=True)
+        if rejection:
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(rejection, result.stderr)
+        else:
+            self.assertEqual(result.returncode, 0, result.stderr)
+        return result.stdout
+
+    def test_photo_presets(self):
+        original = self.source.read_bytes()
+        limit = yaml.safe_load(Path("_config.yml").read_text())["artwork_max_dimension"]
+        for target, width in (("website", limit), ("etsy", 2700), ("bigcartel", 1000), ("shopify", 2048)):
+            png = self.root / f"{target}.png"
+            jpg = self.root / f"{target}.jpg"
+            self.run_tool("glaze-input", self.source, png, "--target", target, "--watermark", "Test")
+            with Image.open(png) as image:
+                self.assertEqual(image.size, (width, round(width * 0.75)))
+                self.assertEqual(image.info, {})
+                self.assertGreater(image.getextrema()[0][1], 0)  # Watermark on solid green
+            self.run_tool("prepare", png, jpg, "--target", target, "--owner", "Test")
+            check_jpeg(jpg, width)
+            with Image.open(jpg) as image:
+                self.assertEqual(image.width, width)
+                self.assertEqual(image.getexif()[COPYRIGHT], "Test")
+        self.assertEqual(self.source.read_bytes(), original)
+
+    def test_direct_export(self):
+        for target in ("website", "etsy", "bigcartel", "shopify"):
+            args = [] if target == "website" else ["--target", target]
+            self.run_tool("prepare", self.source, *args)
+            jpg = self.root / f"gimp-{target}.jpg"
+            with Image.open(jpg) as image:
+                self.assertEqual(image.format, "JPEG")
+                self.assertEqual(dict(image.getexif()), {})
+                self.assertNotIn("comment", image.info)
+            self.run_tool("prepare", self.source, *args, rejection="File exists")
+
+    def test_shared_square_crop(self):
+        source = self.root / "square.png"
+        Image.new("RGB", (2200, 2200), "green").save(source)
+        for target, side in (("bigcartel", 1000), ("shopify", 2048)):
+            self.run_tool("prepare", source, "--target", target)
+            self.run_tool("glaze-input", source, "--target", target)
+            for suffix in (".jpg", "-glaze-input.png"):
+                with Image.open(self.root / f"square-{target}{suffix}") as image:
+                    self.assertEqual(image.size, (side, side))
+
+    def test_optional_watermark(self):
+        png = self.root / "plain.png"
+        self.run_tool("glaze-input", self.source, png)
+        with Image.open(png) as image:
+            self.assertEqual(image.getextrema()[0], (0, 0))
+        self.run_tool("prepare", self.source, "--watermark", "Test")
+        with Image.open(self.root / "gimp-website.jpg") as image:
+            self.assertGreater(image.getextrema()[0][1], 100)
+
+    def test_smaller_inputs_and_safeguards(self):
+        small = self.root / "small.png"
+        args = ("glaze-input", self.source, small, "--watermark", "Test")
+        self.run_tool(*args, "--max-side", "800")
+        with Image.open(small) as image:
+            self.assertEqual(image.size, (800, 600))
+        self.run_tool(*args, rejection="File exists")
+        self.run_tool(*args, "--max-side", "0", rejection="Choose --max-side")
+        self.run_tool("glaze-input", self.source, "inside.png", "--watermark", "Test",
+                      rejection="outside this repository")
+        jpg = self.root / "small.jpg"
+        log = self.run_tool("prepare", small, jpg, "--owner", "Test", "--target", "etsy")
+        self.assertIn("Below Etsy", log)
+        with Image.open(jpg) as image:
+            self.assertEqual(image.size, (800, 600))
 
 
 class SiteTests(unittest.TestCase):
@@ -77,49 +162,49 @@ class SiteTests(unittest.TestCase):
         self.assertIn('type="email" required', form)
         self.assertNotIn("fieldset disabled", form)
 
-    def test_unapproved_files(self):
+    def test_unexpected_files(self):
         (self.source / "stray.jpg").write_bytes(b"invalid")
-        self.build("Unapproved static file")
+        self.build("Unexpected static file")
 
-    def test_approval_gate(self):
-        # Synthetic configuration exercises the validator, never a real Glaze assertion.
+    def test_gallery_with_plain_jpeg(self):
         limit = self.config["artwork_max_dimension"]
         raw = self.root / "test.png"
         Image.new("RGB", (limit + 100, limit + 20), "green").save(raw)
-        review = self.root / "test.jpg"
-        subprocess.run([sys.executable, "scripts/artwork.py", "prepare", str(raw), str(review),
-                        "--owner", "Test fixture", "--watermark", "Test"], check=True)
-        with Image.open(review) as image:
-            self.assertEqual(max(image.size), limit)
-            self.assertEqual(image.getexif()[COPYRIGHT], "Test fixture")
+        subprocess.run([sys.executable, "scripts/artwork.py", "prepare", str(raw)], check=True)
         path = self.source / "assets/artwork/test.jpg"
         path.parent.mkdir(exist_ok=True)
-        shutil.copy(review, path)
-        photo = dict(image="/assets/artwork/test.jpg", alt="Test rectangle", sha256=digest(path))
-        record = dict(title="Test fixture", published=True, approved=False, images=[photo],
-                      series="test", copyright="Test fixture", glaze={"confirmed": False})
+        shutil.copy(self.root / "test-website.jpg", path)
+        photo = dict(image="/assets/artwork/test.jpg", alt="Test rectangle")
+        record = dict(title="Test fixture", images=[photo], series="test")
 
         def check(rejection=None):
             (self.source / "_artwork/test.md").write_text("---\n" + yaml.safe_dump(record) + "---\nFixture")
             self.build(rejection)
 
-        check("needs explicit publication")
-        record["approved"] = True
-        check("confirmation of Glaze")
-        record["glaze"]["confirmed"] = True
         check()
         self.assertIn("Test rectangle", (self.out / "component-test/index.html").read_text())
-        self.assertTrue((self.out / "artwork/test/index.html").is_file())
-        self.assertEqual(digest(self.out / "assets/artwork/test.jpg"), photo["sha256"])
-        record["copyright"] = "Wrong owner"
-        check("Copyright mismatch")
-        path.write_bytes(b"changed")
-        check("differs from approval")
+        page = self.out / "artwork/test/index.html"
+        self.assertNotIn("<figcaption>", page.read_text())
+        self.assertEqual((self.out / "assets/artwork/test.jpg").read_bytes(), path.read_bytes())
+
+        # A replacement from another editor works without changing the record.
+        Image.new("RGB", (200, 100), "blue").save(path)
+        check()
+        record["copyright"] = "Test credit"
+        check()
+        self.assertIn("© Test credit", page.read_text())
+        photo["alt"] = ""
+        check("Missing alt text")
+        photo["alt"] = "Test rectangle"
         Image.new("RGB", (limit + 1, 10)).save(path)
-        photo["sha256"] = digest(path)
         check("Wrong format or size")
+        Image.new("RGB", (200, 100)).save(path, comment=b"private")
+        check("Unexpected image metadata")
         record["published"] = False
-        check("Unapproved static file")
+        check("Unexpected static file")
+        path.unlink()
+        check()
+        self.assertFalse(page.exists())
 
 
 if __name__ == "__main__":

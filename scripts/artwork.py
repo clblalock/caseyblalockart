@@ -1,6 +1,5 @@
-"""Validate the Jekyll manifest or prepare a private review JPEG. Does not run Glaze."""
+"""Export website and shop photos, make optional Glaze inputs, or check site files."""
 import argparse
-import hashlib
 import json
 from pathlib import Path
 import re
@@ -10,15 +9,13 @@ ROOT = Path(__file__).resolve().parents[1]
 STATIC = {"robots.txt", "assets/site.css", "assets/site.js"}
 STATIC.update(f"assets/design/{name}.svg" for name in ("mark", "hills", "fronds", "shapes", "stems"))
 COPYRIGHT = 33432  # EXIF Copyright
+# Long-edge presets for product photos. The source crop determines the shape.
+SHOP_SIZES = {"etsy": 2700, "bigcartel": 1000, "shopify": 2048}
 
 
 def require(condition, message):
     if not condition:
         raise ValueError(message)
-
-
-def digest(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def validate(manifest):
@@ -28,12 +25,6 @@ def validate(manifest):
     allowed = set(STATIC)
     for record in manifest["records"]:
         label = record["record"]
-        require(record.get("published") is True and record.get("approved") is True,
-                f"{label} needs explicit publication and approval")
-        glaze = record.get("glaze") or {}
-        require(glaze.get("confirmed") is True, f"{label} needs human confirmation of Glaze processing")
-        owner = record.get("copyright")
-        require(isinstance(owner, str) and owner.strip(), f"{label} needs a copyright owner")
         photos = record.get("images")
         require(isinstance(photos, list) and photos, f"{label} needs images")
         for photo in photos:
@@ -45,39 +36,60 @@ def validate(manifest):
             require(rel not in allowed and rel in manifest["files"] and path.is_file(),
                     f"Duplicate or missing artwork {src}")
             require(path.resolve() == path.absolute(), f"Symlink forbidden for {src}")
-            require(digest(path) == photo.get("sha256"), f"File differs from approval for {src}")
-            check_jpeg(path, owner, limit)
+            check_jpeg(path, limit)
             allowed.add(rel)
     for rel in manifest["files"]:
-        require(rel in allowed, f"Unapproved static file {rel}")
+        require(rel in allowed, f"Unexpected static file {rel}")
         require((root / rel).resolve() == (root / rel).absolute(), f"Symlink forbidden for {rel}")
-    print(f'{len(manifest["records"])} approved artwork records')
+    print(f'{len(manifest["records"])} artwork records')
 
 
-def check_jpeg(path, owner, limit):
+def check_jpeg(path, limit):
     from PIL import Image
 
     with Image.open(path) as photo:
         require(photo.format == "JPEG" and max(photo.size) <= limit, f"Wrong format or size for {path}")
         exif = photo.getexif()
-        require(exif.get(COPYRIGHT) == owner, f"Copyright mismatch for {path}")
-        require(set(exif) == {COPYRIGHT}, f"Unexpected EXIF metadata for {path}")
+        require(set(exif) <= {COPYRIGHT}, f"Unexpected EXIF metadata for {path}")
         require(not any(k in photo.info for k in ("xmp", "comment", "photoshop")),
                 f"Unexpected image metadata for {path}")
         photo.load()
 
 
-def prepare(args):
+def photo_limit(target):
     import yaml
-    from PIL import Image, ImageDraw, ImageFont, ImageOps
 
+    if target in SHOP_SIZES:
+        return SHOP_SIZES[target]
     limit = yaml.safe_load((ROOT / "_config.yml").read_text())["artwork_max_dimension"]
     require(type(limit) is int and limit > 0, "Invalid artwork_max_dimension")
+    return limit
+
+
+def prepare(args):
+    from PIL import Image, ImageDraw, ImageFont, ImageOps
+
+    before_glaze = args.action == "glaze-input"
+    limit = photo_limit(args.target)
+    if args.output is None:
+        suffix = "-glaze-input.png" if before_glaze else ".jpg"
+        args.output = args.input.with_name(f"{args.input.stem}-{args.target}{suffix}")
     for path in (args.input, args.output):
         require(ROOT not in path.resolve().parents, "Keep preparation files outside this repository")
-    require(args.output.suffix == ".jpg", "Output must end in .jpg")
-    require(args.owner.strip() and args.owner.isascii(), "Use a nonempty ASCII credit for EXIF")
+    if before_glaze:
+        require(args.output.suffix == ".png", "Glaze input must end in .png")
+        if args.max_side is not None:
+            require(0 < args.max_side <= limit, f"Choose --max-side between 1 and {limit}")
+            limit = args.max_side
+    else:
+        require(args.output.suffix == ".jpg", "Output must end in .jpg")
+        if args.owner is not None:
+            require(args.owner.strip() and args.owner.isascii(), "Use a nonempty ASCII credit for EXIF")
     with Image.open(args.input) as original:
+        if before_glaze:
+            require(original.format == "PNG" and original.mode == "RGB" and
+                    "transparency" not in original.info,
+                    "Export a flattened RGB PNG from GIMP")
         image = ImageOps.exif_transpose(original).convert("RGB")
     image.thumbnail((limit, limit), Image.Resampling.LANCZOS)
     image.info.clear()
@@ -89,24 +101,36 @@ def prepare(args):
                 "Watermark too large for this image")
         draw.text((image.width - 12, image.height - 12), args.watermark, anchor="rb",
                   font=font, fill=(255, 255, 255, 190), stroke_width=1, stroke_fill=(0, 0, 0, 110))
-    exif = Image.Exif()
-    exif[COPYRIGHT] = args.owner
-    with args.output.open("xb") as stream:
-        image.save(stream, format="JPEG", quality=85, exif=exif)
-    check_jpeg(args.output, args.owner, limit)
-    print("Private review copy. Glaze processing and approval are not verified by this tool.")
-    print("sha256:", digest(args.output))
+    if before_glaze:
+        with args.output.open("xb") as stream:
+            image.save(stream, format="PNG")
+        print("PNG for Glaze. This command does not run Glaze.")
+    else:
+        exif = Image.Exif()
+        if args.owner:
+            exif[COPYRIGHT] = args.owner
+        with args.output.open("xb") as stream:
+            image.save(stream, format="JPEG", quality=85, exif=exif if args.owner else b"")
+    print(f"{args.target}: {args.output} ({image.width} x {image.height} px, "
+          f"{args.output.stat().st_size:,} bytes)")
+    if args.target == "etsy" and min(image.size) < 2000:
+        print("Below Etsy's recommended 2000 pixels on both sides. Check the crop and source size.")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="action", required=True)
     sub.add_parser("check", help="Read a build manifest from Jekyll on stdin")
-    prep = sub.add_parser("prepare", help="Prepare a review copy from a private Glaze output")
-    prep.add_argument("input", type=Path)
-    prep.add_argument("output", type=Path)
-    prep.add_argument("--owner", required=True)
-    prep.add_argument("--watermark")
+    png = sub.add_parser("glaze-input", help="Size a private sRGB PNG for optional Glaze processing")
+    prep = sub.add_parser("prepare", help="Export a JPEG directly from a photo or a Glaze result")
+    for command in (png, prep):
+        command.add_argument("input", type=Path)
+        command.add_argument("--watermark", help="Optional visible credit")
+        command.add_argument("--target", choices=("website", *SHOP_SIZES), default="website")
+        command.add_argument("output", type=Path, nargs="?",
+                             help="Default: save beside the input with the destination in the name")
+    png.add_argument("--max-side", type=int, help="Try a smaller long edge in pixels")
+    prep.add_argument("--owner", help="Optional ASCII credit for EXIF")
     options = parser.parse_args()
     try:
         if options.action == "check":

@@ -18,6 +18,6 @@ Desktop and tablet use twelve flexible tracks. At 760px and below the grid stack
 
 ## Extending the site
 
-Add a component include and CSS as described in [Layout configuration](LAYOUT_CONFIGURATION.md). Use Jekyll’s `relative_url` for local paths. The shared URL include preserves fully qualified external links. Names of custom static assets must be reviewed in the allowlist in `scripts/artwork.py`. A new file type may also require a change to `scripts/audit.py`. Artwork always uses the approval process.
+Add a component include and CSS as described in [Layout configuration](LAYOUT_CONFIGURATION.md). Use Jekyll’s `relative_url` for local paths. The shared URL include preserves fully qualified external links. Names of custom static assets must be reviewed in the allowlist in `scripts/artwork.py`. A new file type may also require a change to `scripts/audit.py`. Gallery images need a web-sized JPEG and descriptive alt text. Glaze and credits are optional.
 
-The Ruby lockfile records the Jekyll build. Python runs the artwork gate, tests, preparation utility and output audit. Pillow is used for local image processing and inspection. PyYAML reads configuration for the tools. No Python or Ruby runtime is needed by the published pages.
+The Ruby lockfile records the Jekyll build. Python runs the image checks, tests, preparation utility and output audit. Pillow is used for local image processing and inspection. PyYAML reads configuration for the tools. No Python or Ruby runtime is needed by the published pages.

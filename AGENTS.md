@@ -43,16 +43,11 @@ writing, and relevant resources.
 
 ### Artwork
 
-- Never publish original, unprocessed artwork images.
-- All artwork images must be processed using Glaze
-  before publication.
-- Store original artwork outside the public Git repository.
-- Only approved, Glaze-processed images may be included
-  in public website assets.
-- Record artwork processing and approval in the artwork
-  metadata.
-- Never mark an image as Glaze-processed unless processing
-  has actually been completed.
+- Keep originals and working files outside the public Git repository.
+- Use resized web copies and descriptive alt text on the site.
+- Glaze, visible watermarks and embedded credits are optional
+  for each image. No per-image sign-off is required.
+- Never describe an image as Glaze-processed unless it was.
 
 ### Typography and Text
 
@@ -71,6 +66,5 @@ writing, and relevant resources.
 
 ### Publication
 
-- Validate artwork processing status before deployment.
-- Never publish unprocessed originals, private files,
-  or unpublished artwork without approval.
+- Keep originals, private files and draft images off the site.
+- Check site links, image dimensions and accessibility before deployment.

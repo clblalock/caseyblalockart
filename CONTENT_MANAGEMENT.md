@@ -37,9 +37,9 @@ Change `published` to true once reviewed. Posts appear newest first in the journ
 
 ## Artwork and media
 
-Read [Artwork protection](ARTWORK_PROTECTION.md) before adding any images. Duplicate `site/_artwork/example.md` using a unique lowercase filename. Keep it unpublished until all approvals are recorded. Set `series` to `printmaking`, `drawing-painting`, or `sketchbook` to place a work in an existing section. The all-works gallery includes every approved record. Use `collection_name` for the physical collection because Jekyll reserves `collection`. Add a new medium by duplicating a medium page, changing its URL and series filter, and adding a card to `site/_data/media.yml`.
+Follow [Quick export](ARTWORK_PROTECTION.md#quick-export). Copy the finished website JPEG into `site/assets/artwork/`. Add a [short gallery entry](ARTWORK_PROTECTION.md#website) or duplicate `site/_artwork/example.md` with a unique lowercase filename and remove `published: false` when ready. Keep draft JPEGs outside the repository. Set `series` to `printmaking`, `drawing-painting`, or `sketchbook` to place a work in an existing section. The all-works gallery includes every published record. Use `collection_name` for the physical collection because Jekyll reserves `collection`. Add a new medium by duplicating a medium page, changing its URL and series filter, and adding a card to `site/_data/media.yml`.
 
-To replace an illustration, update the image path and alt text in `site/_data/home.yml` or `media.yml`, and the relevant medium page. Use the same approved JPEG path as the record. The placeholder label is attached to paths under `/assets/design/`. Link to the full artwork page to show the whole work. Card and carousel crops are presentational.
+To replace an illustration, update the image path and alt text in `site/_data/home.yml` or `media.yml`, and the relevant medium page. Use the same website JPEG path as the record. The placeholder label is attached to paths under `/assets/design/`. Link to the full artwork page to show the whole work. Card and carousel crops are presentational.
 
 ## Forms
 
@@ -52,4 +52,4 @@ To replace an illustration, update the image path and alt text in `site/_data/ho
 
 ## Before release
 
-Review every page, public name, contact channel and outward link. Replace the sample resources and About text, confirm the copyright policy, and remove the draft label after review. Set `enabled: false` in `site/_data/preview.yml` only when the site is ready. This switch only hides the sitewide preview notice. It cannot approve artwork or remove individual placeholder labels.
+Review every page, public name, contact channel and outward link. Replace the sample resources and About text, confirm the copyright policy, and remove the draft label after review. Set `enabled: false` in `site/_data/preview.yml` only when the site is ready. This switch only hides the sitewide preview notice. Individual placeholder labels remain visible.

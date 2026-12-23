@@ -22,3 +22,5 @@ _drafts/
 *.heic
 *.raw
 *.dng
+*.xcf
+!site/assets/artwork/*.jpg
