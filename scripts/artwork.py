@@ -1,9 +1,11 @@
 """Export website and shop photos, make optional Glaze inputs, or check site files."""
+
 import argparse
 import json
 from pathlib import Path
 import re
 import sys
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = {"robots.txt", "assets/site.css", "assets/site.js"}
@@ -13,12 +15,18 @@ COPYRIGHT = 33432  # EXIF Copyright
 SHOP_SIZES = {"etsy": 2700, "bigcartel": 1000, "shopify": 2048}
 
 
-def require(condition, message):
+def require(condition: object, message: str) -> None:
+    """Raise ValueError when a condition is false, including an empty string or list."""
     if not condition:
         raise ValueError(message)
 
 
-def validate(manifest):
+def validate(manifest: dict[str, Any]) -> None:
+    """Match Jekyll's selected artwork records to the files it will publish.
+
+    The plugin sends paths relative to the site source. Start with the theme
+    assets and add each gallery JPEG once, so unreferenced files stand out.
+    """
     root = Path(manifest["source"])
     limit = manifest["limit"]
     require(type(limit) is int and limit > 0, "Invalid artwork_max_dimension")
@@ -31,6 +39,7 @@ def validate(manifest):
             src = photo.get("image", "")
             require(re.fullmatch(r"/assets/artwork/[a-z0-9_-]+\.jpg", src), f"Invalid image path in {label}")
             require(str(photo.get("alt") or "").strip(), f"Missing alt text for {src}")
+            # Gallery URLs start with a slash. Jekyll lists files relative to the source.
             rel = src[1:]
             path = root / rel
             require(rel not in allowed and rel in manifest["files"] and path.is_file(),
@@ -44,7 +53,8 @@ def validate(manifest):
     print(f'{len(manifest["records"])} artwork records')
 
 
-def check_jpeg(path, limit):
+def check_jpeg(path: Path, limit: int) -> None:
+    """Read a gallery JPEG and check its long edge and metadata before publication."""
     from PIL import Image
 
     with Image.open(path) as photo:
@@ -53,10 +63,12 @@ def check_jpeg(path, limit):
         require(set(exif) <= {COPYRIGHT}, f"Unexpected EXIF metadata for {path}")
         require(not any(k in photo.info for k in ("xmp", "comment", "photoshop")),
                 f"Unexpected image metadata for {path}")
+        # Image.open reads the header first. Decode the pixels to catch corrupt data.
         photo.load()
 
 
-def photo_limit(target):
+def photo_limit(target: str) -> int:
+    """Return the maximum long edge in pixels for a shop or the website."""
     import yaml
 
     if target in SHOP_SIZES:
@@ -66,7 +78,13 @@ def photo_limit(target):
     return limit
 
 
-def prepare(args):
+def prepare(args: argparse.Namespace) -> None:
+    """Write a sized copy beside the input or at the requested output path.
+
+    `glaze-input` creates the PNG to open in the separate Glaze app.
+    `prepare` writes a JPEG from either the original crop or the app's
+    output. Both commands assume the colors are already in sRGB.
+    """
     from PIL import Image, ImageDraw, ImageFont, ImageOps
 
     before_glaze = args.action == "glaze-input"
@@ -90,10 +108,13 @@ def prepare(args):
             require(original.format == "PNG" and original.mode == "RGB" and
                     "transparency" not in original.info,
                     "Export a flattened RGB PNG from GIMP")
+        # Apply the camera's orientation to the pixels before discarding its metadata.
         image = ImageOps.exif_transpose(original).convert("RGB")
+    # A square bounding box limits either orientation without cropping or enlarging.
     image.thumbnail((limit, limit), Image.Resampling.LANCZOS)
     image.info.clear()
     if args.watermark:
+        # Draw at the final size so the margin stays 12 pixels on every export.
         draw = ImageDraw.Draw(image, "RGBA")
         font = ImageFont.load_default(size=max(12, image.width // 36))
         bounds = draw.textbbox((0, 0), args.watermark, font=font)
@@ -101,11 +122,13 @@ def prepare(args):
                 "Watermark too large for this image")
         draw.text((image.width - 12, image.height - 12), args.watermark, anchor="rb",
                   font=font, fill=(255, 255, 255, 190), stroke_width=1, stroke_fill=(0, 0, 0, 110))
+    # Exclusive creation ("xb") keeps an earlier export intact if the name is reused.
     if before_glaze:
         with args.output.open("xb") as stream:
             image.save(stream, format="PNG")
         print("PNG for Glaze. This command does not run Glaze.")
     else:
+        # Build fresh EXIF so a credit can travel with the JPEG without camera details.
         exif = Image.Exif()
         if args.owner:
             exif[COPYRIGHT] = args.owner
