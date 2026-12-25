@@ -6,7 +6,9 @@ import re
 
 
 # Edit these settings to change where you work and which folders you use.
-PHOTO_ROOT = Path.home() / "Private" / "ArtPhotos"
+PHOTO_ROOT = Path.home() / "Library" / "Mobile Documents" / "com~apple~CloudDocs" / "Desktop" / "Birds and Butt Plugs" / "Images"
+REPO_ROOT = Path.home() / "Library" / "Mobile Documents" / "com~apple~CloudDocs" / "Desktop" / "Birds and Butt Plugs" / "caseyblalockart"
+
 FOLDERS = ("crops", "glaze-input", "glaze-output", "finished")
 
 # {work_id} is filled in from the command line. Repeat the image block for details.
@@ -49,9 +51,9 @@ def new_artwork(work_id: str) -> None:
         (workspace / name).mkdir(parents=True, exist_ok=True)
     print(f"Photo folder: {workspace}")
 
-    draft = ROOT / "site" / "_artwork" / f"{work_id}.md"
+    draft = (workspace / f"{work_id}.md")
     draft.parent.mkdir(parents=True, exist_ok=True)
-    (ROOT / "site" / "assets" / "artwork").mkdir(parents=True, exist_ok=True)
+    draft.mkdir(parents=True, exist_ok=True)
     try:
         with draft.open("x", encoding="utf-8") as file:
             file.write(DRAFT.replace("{work_id}", work_id))
