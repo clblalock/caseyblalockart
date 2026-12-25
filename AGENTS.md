@@ -23,6 +23,8 @@ writing, and relevant resources.
 - Store blog posts as Markdown files.
 - Use reusable layouts and components.
 - Update documentation when functionality changes.
+- Include a mermaid flowchart whenever possible. When using a flow chart, maintain correspondence with mermaid flowchart by incorporating using outline indexing, such as roman numericals, numbers, and letters in the mermain chart.
+- Use outline notation, when describing processes, making to-do lists, or guides. Use capital roman numerals, numbers, capital letters, lower case numerals, and lower case letters in that order.  
 
 ## Content Requirements
 
