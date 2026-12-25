@@ -50,20 +50,21 @@ The script creates empty folders and an unpublished gallery draft. It leaves you
 
 ### B. Locate the working files
 
-The original stays in Photos. In Finder, open `~/Private/ArtPhotos/work-001/` for the TIFF, GIMP project, crops and exports. The gallery draft lives in the website project.
+The original stays in Photos. The script prints the full path to the new folder under `Images`. In Finder, press **Shift–Command–G** and paste that path. The gallery draft stays with the working files until you copy it into the website project in [step 9](#a-website).
 
 ```text
-~/Private/ArtPhotos/work-001/    Save source.tiff and master.xcf here
+Images/work-001/                 Save source.tiff and master.xcf here
+    work-001.md                  Gallery draft with all artwork fields
     crops/                       Full-size website.png, etsy.png and square.png
     glaze-input/                 Smaller PNGs to open in Glaze
     glaze-output/                Images returned by Glaze
     finished/                    Website JPEGs, thumbnails and shop photos
 
-site/_artwork/work-001.md        Gallery draft with all artwork fields
+site/_artwork/work-001.md        Website copy of the completed entry
 site/assets/artwork/             Shared folder for finished website JPEGs
 ```
 
-To change the defaults, edit `PHOTO_ROOT`, `FOLDERS` or `DRAFT` at the top of [new_artwork.py](scripts/new_artwork.py). The script fills in `{work_id}` wherever it appears in the template.
+Edit `PHOTO_ROOT` in [constants.py](scripts/constants.py) to choose where you save images. The current setting points to your iCloud Drive `Images` folder. The same file contains `FOLDERS`, the export sizes and the command-line options. To edit the Markdown template, change `DRAFT` in [new_artwork.py](scripts/new_artwork.py). The script fills in `{work_id}` wherever it appears in the template.
 
 ## Step 2. Export from Apple Photos
 
@@ -155,11 +156,12 @@ cd "$HOME/Documents/caseyblalockart"
 
 ### C. Select the photo and target
 
-The examples below use these shortcuts in the same Terminal window. Change `folder`, `photo` and `target` to match the crop and destination. You can also drag a file from Finder into Terminal to insert its path.
+The examples below use these shortcuts in the same Terminal window. The second line reads the location of `Images` from `constants.py`. Change `work-001`, `photo` and `target` to match your piece, crop and destination. You can also drag a file from Finder into Terminal to insert its path.
 
 ```sh
 cd "$HOME/Documents/caseyblalockart"
-folder="$HOME/Private/ArtPhotos/work-001"
+images="$(python3 -c 'from scripts.constants import PHOTO_ROOT; print(PHOTO_ROOT)')"
+folder="$images/work-001"
 photo="$folder/crops/website.png"
 target="website"
 ```
@@ -256,9 +258,9 @@ Choose the destination for this copy. Only the finished website JPEG goes into t
 
 ### A. Website
 
-Open the draft created by [new_artwork.py](scripts/new_artwork.py), such as `site/_artwork/work-001.md`. Fill in the title, image description (`alt`) and any other details you want to share. Set `series` to `printmaking`, `drawing-painting` or `sketchbook` for a medium section. For another view, repeat the indented `image`, `alt` and `caption` lines with a different JPEG path. The first image appears in the gallery.
+Open the draft created by [new_artwork.py](scripts/new_artwork.py), such as `Images/work-001/work-001.md`. Fill in the title, image description (`alt`) and any other details you want to share. Set `series` to `printmaking`, `drawing-painting` or `sketchbook` for a medium section. For another view, repeat the indented `image`, `alt` and `caption` lines with a different JPEG path. The first image appears in the gallery.
 
-When the entry is ready for the gallery, copy your chosen website JPEG into `site/assets/artwork/` as `work-001.jpg` and change `published: false` to `published: true` in the draft. The generated image path already matches that name.
+When the entry is ready for the gallery, copy `work-001.md` into `site/_artwork/` and the finished website JPEG into `site/assets/artwork/` as `work-001.jpg`. Create the artwork image folder if needed. Change `published: false` to `published: true` in the website copy of the Markdown file. The generated image path already matches that name.
 
 ### B. Small thumbnail
 

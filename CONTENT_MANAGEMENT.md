@@ -37,7 +37,7 @@ Change `published` to true once reviewed. Posts appear newest first in the journ
 
 ## Artwork and media
 
-Run `python3 scripts/new_artwork.py work-001` from the project root with your chosen artwork ID. It [creates the photo folders](ARTWORK_PROTECTION.md#step-1-start-a-new-artwork) and a draft at `site/_artwork/work-001.md`. Follow [Quick export](ARTWORK_PROTECTION.md#quick-export) and fill in the [gallery entry](ARTWORK_PROTECTION.md#a-website). When ready, copy the finished website JPEG into `site/assets/artwork/` as `work-001.jpg` and set `published: true`. Keep draft JPEGs outside the repository.
+Run `python3 scripts/new_artwork.py work-001` from the project root with your chosen artwork ID. It [creates the photo folders](ARTWORK_PROTECTION.md#step-1-start-a-new-artwork) and a draft at `Images/work-001/work-001.md` under the `PHOTO_ROOT` configured in [constants.py](scripts/constants.py). Follow [Quick export](ARTWORK_PROTECTION.md#quick-export) and fill in the [gallery entry](ARTWORK_PROTECTION.md#a-website). When ready, copy the Markdown file into `site/_artwork/` and the finished website JPEG into `site/assets/artwork/` as `work-001.jpg`. Set `published: true` in the website copy. Keep draft JPEGs outside the repository.
 
 Set `series` to `printmaking`, `drawing-painting`, or `sketchbook` to place a work in an existing section. The all-works gallery includes every published record. Use `collection_name` for the physical collection because Jekyll reserves `collection`. Add a new medium by duplicating a medium page, changing its URL and series filter, and adding a card to `site/_data/media.yml`.
 

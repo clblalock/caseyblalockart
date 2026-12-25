@@ -1,15 +1,12 @@
 """Create a private photo workspace and a draft gallery entry for one artwork."""
 
-import argparse
-from pathlib import Path
 import re
+import sys
 
-
-# Edit these settings to change where you work and which folders you use.
-PHOTO_ROOT = Path.home() / "Library" / "Mobile Documents" / "com~apple~CloudDocs" / "Desktop" / "Birds and Butt Plugs" / "Images"
-REPO_ROOT = Path.home() / "Library" / "Mobile Documents" / "com~apple~CloudDocs" / "Desktop" / "Birds and Butt Plugs" / "caseyblalockart"
-
-FOLDERS = ("crops", "glaze-input", "glaze-output", "finished")
+if __package__:
+    from . import constants
+else:
+    import constants
 
 # {work_id} is filled in from the command line. Repeat the image block for details.
 DRAFT = """---
@@ -36,24 +33,22 @@ images:
 <!-- Write the longer story of the piece here, if you like. -->
 """
 
-ROOT = Path(__file__).resolve().parents[1]
-
 
 def new_artwork(work_id: str) -> None:
     """Create missing folders and a new draft, preserving previous edits."""
     if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", work_id):
         raise ValueError("Use a name like work-001 with lowercase letters, digits, - or _.")
 
-    workspace = PHOTO_ROOT / work_id
-    if workspace.resolve().is_relative_to(ROOT):
+    workspace = constants.PHOTO_ROOT / work_id
+    if workspace.resolve().is_relative_to(constants.REPO_ROOT):
         raise ValueError("Choose a PHOTO_ROOT outside the website repository.")
-    for name in FOLDERS:
+    for name in constants.FOLDERS:
         (workspace / name).mkdir(parents=True, exist_ok=True)
     print(f"Photo folder: {workspace}")
 
-    draft = (workspace / f"{work_id}.md")
-    draft.parent.mkdir(parents=True, exist_ok=True)
-    draft.mkdir(parents=True, exist_ok=True)
+    draft = workspace / f"{work_id}.md"
+    if draft.is_dir():
+        raise IsADirectoryError(f"A folder occupies the draft path: {draft}")
     try:
         with draft.open("x", encoding="utf-8") as file:
             file.write(DRAFT.replace("{work_id}", work_id))
@@ -64,9 +59,8 @@ def new_artwork(work_id: str) -> None:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("work_id", help="Artwork name, for example work-001")
+    options = constants.parse_new_artwork_args()
     try:
-        new_artwork(parser.parse_args().work_id)
+        new_artwork(options.work_id)
     except (OSError, ValueError) as error:
-        parser.error(str(error))
+        sys.exit(f"Could not create artwork: {error}")

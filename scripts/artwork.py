@@ -1,18 +1,20 @@
 """Export website photos, thumbnails and shop photos, make Glaze inputs, or check site files."""
 
-import argparse
+from argparse import Namespace
 import json
 from pathlib import Path
 import re
 import sys
 from typing import Any
 
-ROOT = Path(__file__).resolve().parents[1]
+if __package__:
+    from . import constants
+else:
+    import constants
+
 STATIC = {"robots.txt", "assets/site.css", "assets/site.js"}
 STATIC.update(f"assets/design/{name}.svg" for name in ("mark", "hills", "fronds", "shapes", "stems"))
 COPYRIGHT = 33432  # EXIF Copyright
-# Long-edge presets in pixels. The website size comes from _config.yml.
-TARGET_SIZES = {"thumbnail": 320, "etsy": 2700, "bigcartel": 1000, "shopify": 2048}
 
 
 def require(condition: object, message: str) -> None:
@@ -71,14 +73,14 @@ def photo_limit(target: str) -> int:
     """Return the maximum long edge in pixels for the chosen destination."""
     import yaml
 
-    if target in TARGET_SIZES:
-        return TARGET_SIZES[target]
-    limit = yaml.safe_load((ROOT / "_config.yml").read_text())["artwork_max_dimension"]
+    if target in constants.TARGET_SIZES:
+        return constants.TARGET_SIZES[target]
+    limit = yaml.safe_load((constants.REPO_ROOT / "_config.yml").read_text())["artwork_max_dimension"]
     require(type(limit) is int and limit > 0, "Invalid artwork_max_dimension")
     return limit
 
 
-def prepare(args: argparse.Namespace) -> None:
+def prepare(args: Namespace) -> None:
     """Write a sized copy beside the input or at the requested output path.
 
     `glaze-input` creates the PNG to open in the separate Glaze app.
@@ -93,7 +95,7 @@ def prepare(args: argparse.Namespace) -> None:
         suffix = "-glaze-input.png" if before_glaze else ".jpg"
         args.output = args.input.with_name(f"{args.input.stem}-{args.target}{suffix}")
     for path in (args.input, args.output):
-        require(ROOT not in path.resolve().parents, "Keep preparation files outside this repository")
+        require(constants.REPO_ROOT not in path.resolve().parents, "Keep preparation files outside this repository")
     if before_glaze:
         require(args.output.suffix == ".png", "Glaze input must end in .png")
         if args.max_side is not None:
@@ -141,20 +143,7 @@ def prepare(args: argparse.Namespace) -> None:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    sub = parser.add_subparsers(dest="action", required=True)
-    sub.add_parser("check", help="Read a build manifest from Jekyll on stdin")
-    png = sub.add_parser("glaze-input", help="Size a private sRGB PNG for optional Glaze processing")
-    prep = sub.add_parser("prepare", help="Export a JPEG directly from a photo or a Glaze result")
-    for command in (png, prep):
-        command.add_argument("input", type=Path)
-        command.add_argument("--watermark", help="Optional visible credit")
-        command.add_argument("--target", choices=("website", *TARGET_SIZES), default="website")
-        command.add_argument("output", type=Path, nargs="?",
-                             help="Default: save beside the input with the destination in the name")
-    png.add_argument("--max-side", type=int, help="Try a smaller long edge in pixels")
-    prep.add_argument("--owner", help="Optional ASCII credit for EXIF")
-    options = parser.parse_args()
+    options = constants.parse_artwork_args()
     try:
         if options.action == "check":
             validate(json.load(sys.stdin))

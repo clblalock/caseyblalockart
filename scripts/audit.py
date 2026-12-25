@@ -1,10 +1,14 @@
 """Audit a generated Pages directory without requesting external resources."""
 from html.parser import HTMLParser
 from pathlib import Path
-import sys
 from urllib.parse import unquote, urljoin, urlsplit
 
 import yaml
+
+if __package__:
+    from . import constants
+else:
+    import constants
 
 
 class Page(HTMLParser):
@@ -68,5 +72,6 @@ def audit(root, base):
 
 
 if __name__ == "__main__":
-    base = yaml.safe_load(Path("_config.yml").read_text()).get("baseurl", "")
-    audit(Path(sys.argv[1] if len(sys.argv) > 1 else "_site").resolve(), base)
+    options = constants.parse_audit_args()
+    base = yaml.safe_load((constants.REPO_ROOT / "_config.yml").read_text()).get("baseurl", "")
+    audit(options.directory.resolve(), base)

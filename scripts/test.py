@@ -12,6 +12,7 @@ from PIL import Image, PngImagePlugin
 
 from artwork import COPYRIGHT, check_jpeg
 from audit import audit
+import constants
 
 
 class NewArtworkTests(unittest.TestCase):
@@ -19,10 +20,12 @@ class NewArtworkTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.home = Path(tmp.name).resolve()
+        self.images = self.home / constants.PHOTO_ROOT.relative_to(Path.home())
         self.project = self.home / "website"
         self.script = self.project / "scripts/new_artwork.py"
         self.script.parent.mkdir(parents=True)
         shutil.copy("scripts/new_artwork.py", self.script)
+        shutil.copy("scripts/constants.py", self.script.parent)
 
     def generate(self, work_id):
         return subprocess.run([sys.executable, self.script, work_id], cwd=self.home,
@@ -32,10 +35,10 @@ class NewArtworkTests(unittest.TestCase):
     def test_create_and_resume(self):
         result = self.generate("work-002")
         self.assertEqual(result.returncode, 0, result.stderr)
-        workspace = self.home / "Private/ArtPhotos/work-002"
+        workspace = self.images / "work-002"
         for name in ("crops", "glaze-input", "glaze-output", "finished"):
             self.assertTrue((workspace / name).is_dir())
-        draft = self.project / "site/_artwork/work-002.md"
+        draft = workspace / "work-002.md"
         record = yaml.safe_load(draft.read_text().split("---")[1])
         example = yaml.safe_load(Path("site/_artwork/example.md").read_text().split("---")[1])
         self.assertTrue(example.keys() <= record.keys())
@@ -43,7 +46,7 @@ class NewArtworkTests(unittest.TestCase):
         self.assertIs(record["published"], False)
         self.assertEqual(record["images"], [dict(image="/assets/artwork/work-002.jpg",
                                                  alt=None, caption=None)])
-        self.assertEqual(list((self.project / "site/assets/artwork").iterdir()), [])
+        self.assertFalse((self.project / "site").exists())
 
         draft.write_text("My edits")
         (workspace / "finished").rmdir()
@@ -54,8 +57,22 @@ class NewArtworkTests(unittest.TestCase):
 
     def test_reject_paths(self):
         self.assertNotEqual(self.generate("../outside").returncode, 0)
-        self.assertFalse((self.home / "Private").exists())
+        self.assertFalse(self.images.exists())
         self.assertFalse((self.project / "site").exists())
+
+    def test_existing_draft_directory(self):
+        folder = self.images / "work-003/work-003.md"
+        folder.mkdir(parents=True)
+        result = self.generate("work-003")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("folder occupies the draft path", result.stderr)
+        self.assertTrue(folder.is_dir())
+
+
+class ArgumentTests(unittest.TestCase):
+    def test_audit_directory(self):
+        self.assertEqual(constants.parse_audit_args([]).directory, Path("_site"))
+        self.assertEqual(constants.parse_audit_args(["preview"]).directory, Path("preview"))
 
 
 class PhotoTests(unittest.TestCase):
@@ -156,6 +173,7 @@ class SiteTests(unittest.TestCase):
         shutil.copytree("site", self.source)
         (self.root / "scripts").mkdir()
         shutil.copy("scripts/artwork.py", self.root / "scripts")
+        shutil.copy("scripts/constants.py", self.root / "scripts")
         self.config = yaml.safe_load(Path("_config.yml").read_text())
         # Isolate the component contract from the owner's live layout and form settings.
         (self.source / "component-test.md").write_text(
