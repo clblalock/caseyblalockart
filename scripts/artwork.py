@@ -1,4 +1,4 @@
-"""Export website and shop photos, make optional Glaze inputs, or check site files."""
+"""Export website photos, thumbnails and shop photos, make Glaze inputs, or check site files."""
 
 import argparse
 import json
@@ -11,8 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 STATIC = {"robots.txt", "assets/site.css", "assets/site.js"}
 STATIC.update(f"assets/design/{name}.svg" for name in ("mark", "hills", "fronds", "shapes", "stems"))
 COPYRIGHT = 33432  # EXIF Copyright
-# Long-edge presets for product photos. The source crop determines the shape.
-SHOP_SIZES = {"etsy": 2700, "bigcartel": 1000, "shopify": 2048}
+# Long-edge presets in pixels. The website size comes from _config.yml.
+TARGET_SIZES = {"thumbnail": 320, "etsy": 2700, "bigcartel": 1000, "shopify": 2048}
 
 
 def require(condition: object, message: str) -> None:
@@ -68,11 +68,11 @@ def check_jpeg(path: Path, limit: int) -> None:
 
 
 def photo_limit(target: str) -> int:
-    """Return the maximum long edge in pixels for a shop or the website."""
+    """Return the maximum long edge in pixels for the chosen destination."""
     import yaml
 
-    if target in SHOP_SIZES:
-        return SHOP_SIZES[target]
+    if target in TARGET_SIZES:
+        return TARGET_SIZES[target]
     limit = yaml.safe_load((ROOT / "_config.yml").read_text())["artwork_max_dimension"]
     require(type(limit) is int and limit > 0, "Invalid artwork_max_dimension")
     return limit
@@ -149,7 +149,7 @@ if __name__ == "__main__":
     for command in (png, prep):
         command.add_argument("input", type=Path)
         command.add_argument("--watermark", help="Optional visible credit")
-        command.add_argument("--target", choices=("website", *SHOP_SIZES), default="website")
+        command.add_argument("--target", choices=("website", *TARGET_SIZES), default="website")
         command.add_argument("output", type=Path, nargs="?",
                              help="Default: save beside the input with the destination in the name")
     png.add_argument("--max-side", type=int, help="Try a smaller long edge in pixels")

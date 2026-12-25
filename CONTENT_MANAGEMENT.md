@@ -37,7 +37,9 @@ Change `published` to true once reviewed. Posts appear newest first in the journ
 
 ## Artwork and media
 
-Follow [Quick export](ARTWORK_PROTECTION.md#quick-export). Copy the finished website JPEG into `site/assets/artwork/`. Add a [short gallery entry](ARTWORK_PROTECTION.md#website) or duplicate `site/_artwork/example.md` with a unique lowercase filename and remove `published: false` when ready. Keep draft JPEGs outside the repository. Set `series` to `printmaking`, `drawing-painting`, or `sketchbook` to place a work in an existing section. The all-works gallery includes every published record. Use `collection_name` for the physical collection because Jekyll reserves `collection`. Add a new medium by duplicating a medium page, changing its URL and series filter, and adding a card to `site/_data/media.yml`.
+Run `python3 scripts/new_artwork.py work-001` from the project root with your chosen artwork ID. It [creates the photo folders](ARTWORK_PROTECTION.md#start-a-new-artwork) and a draft at `site/_artwork/work-001.md`. Follow [Quick export](ARTWORK_PROTECTION.md#quick-export) and fill in the [gallery entry](ARTWORK_PROTECTION.md#website). When ready, copy the finished website JPEG into `site/assets/artwork/` as `work-001.jpg` and set `published: true`. Keep draft JPEGs outside the repository.
+
+Set `series` to `printmaking`, `drawing-painting`, or `sketchbook` to place a work in an existing section. The all-works gallery includes every published record. Use `collection_name` for the physical collection because Jekyll reserves `collection`. Add a new medium by duplicating a medium page, changing its URL and series filter, and adding a card to `site/_data/media.yml`.
 
 To replace an illustration, update the image path and alt text in `site/_data/home.yml` or `media.yml`, and the relevant medium page. Use the same website JPEG path as the record. The placeholder label is attached to paths under `/assets/design/`. Link to the full artwork page to show the whole work. Card and carousel crops are presentational.
 

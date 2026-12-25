@@ -1,4 +1,5 @@
 """Run from the project root after bundle install. All fixtures are temporary."""
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -11,6 +12,50 @@ from PIL import Image, PngImagePlugin
 
 from artwork import COPYRIGHT, check_jpeg
 from audit import audit
+
+
+class NewArtworkTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.home = Path(tmp.name).resolve()
+        self.project = self.home / "website"
+        self.script = self.project / "scripts/new_artwork.py"
+        self.script.parent.mkdir(parents=True)
+        shutil.copy("scripts/new_artwork.py", self.script)
+
+    def generate(self, work_id):
+        return subprocess.run([sys.executable, self.script, work_id], cwd=self.home,
+                              env={**os.environ, "HOME": str(self.home)},
+                              capture_output=True, text=True)
+
+    def test_create_and_resume(self):
+        result = self.generate("work-002")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        workspace = self.home / "Private/ArtPhotos/work-002"
+        for name in ("crops", "glaze-input", "glaze-output", "finished"):
+            self.assertTrue((workspace / name).is_dir())
+        draft = self.project / "site/_artwork/work-002.md"
+        record = yaml.safe_load(draft.read_text().split("---")[1])
+        example = yaml.safe_load(Path("site/_artwork/example.md").read_text().split("---")[1])
+        self.assertTrue(example.keys() <= record.keys())
+        self.assertEqual(record["artwork_id"], "work-002")
+        self.assertIs(record["published"], False)
+        self.assertEqual(record["images"], [dict(image="/assets/artwork/work-002.jpg",
+                                                 alt=None, caption=None)])
+        self.assertEqual(list((self.project / "site/assets/artwork").iterdir()), [])
+
+        draft.write_text("My edits")
+        (workspace / "finished").rmdir()
+        result = self.generate("work-002")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(draft.read_text(), "My edits")
+        self.assertTrue((workspace / "finished").is_dir())
+
+    def test_reject_paths(self):
+        self.assertNotEqual(self.generate("../outside").returncode, 0)
+        self.assertFalse((self.home / "Private").exists())
+        self.assertFalse((self.project / "site").exists())
 
 
 class PhotoTests(unittest.TestCase):
@@ -36,7 +81,8 @@ class PhotoTests(unittest.TestCase):
     def test_photo_presets(self):
         original = self.source.read_bytes()
         limit = yaml.safe_load(Path("_config.yml").read_text())["artwork_max_dimension"]
-        for target, width in (("website", limit), ("etsy", 2700), ("bigcartel", 1000), ("shopify", 2048)):
+        for target, width in (("website", limit), ("thumbnail", 320), ("etsy", 2700),
+                              ("bigcartel", 1000), ("shopify", 2048)):
             png = self.root / f"{target}.png"
             jpg = self.root / f"{target}.jpg"
             self.run_tool("glaze-input", self.source, png, "--target", target, "--watermark", "Test")
@@ -52,12 +98,14 @@ class PhotoTests(unittest.TestCase):
         self.assertEqual(self.source.read_bytes(), original)
 
     def test_direct_export(self):
-        for target in ("website", "etsy", "bigcartel", "shopify"):
+        for target in ("website", "thumbnail", "etsy", "bigcartel", "shopify"):
             args = [] if target == "website" else ["--target", target]
             self.run_tool("prepare", self.source, *args)
             jpg = self.root / f"gimp-{target}.jpg"
             with Image.open(jpg) as image:
                 self.assertEqual(image.format, "JPEG")
+                if target == "thumbnail":
+                    self.assertEqual(image.size, (320, 240))
                 self.assertEqual(dict(image.getexif()), {})
                 self.assertNotIn("comment", image.info)
             self.run_tool("prepare", self.source, *args, rejection="File exists")
@@ -65,7 +113,7 @@ class PhotoTests(unittest.TestCase):
     def test_shared_square_crop(self):
         source = self.root / "square.png"
         Image.new("RGB", (2200, 2200), "green").save(source)
-        for target, side in (("bigcartel", 1000), ("shopify", 2048)):
+        for target, side in (("thumbnail", 320), ("bigcartel", 1000), ("shopify", 2048)):
             self.run_tool("prepare", source, "--target", target)
             self.run_tool("glaze-input", source, "--target", target)
             for suffix in (".jpg", "-glaze-input.png"):

@@ -1,3 +1,8 @@
+
+#TODO: Add a photo of matting.
+#TODO: Add content about a newsletter
+#TODO: Add content about how the mats will be installed.
+
 # Casey Blalock
 
 A Jekyll website for artwork, studio experiments, personal writing and links. The homepage is a twelve-column grid configured in YAML. The site uses local system fonts and no client-side libraries.

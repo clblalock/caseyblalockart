@@ -1,11 +1,34 @@
-# Saving artwork photos for the website, Etsy, Big Cartel and Shopify
+# Saving artwork photos for the website, thumbnails, Etsy, Big Cartel and Shopify
 
 ## Quick export
 
-Start with a [full-size export from Apple Photos](#start-in-apple-photos). Save an [editable copy in GIMP](#make-a-reusable-gimp-master), then crop a duplicate for the [website or shop](#choose-a-destination). **Choose Glaze separately for each copy.** A visible watermark and an embedded copyright credit are independent choices on either route.
+[Create a folder and draft](#start-a-new-artwork), then [export the full-size photo from Apple Photos](#start-in-apple-photos). Save an [editable copy in GIMP](#make-a-reusable-gimp-master), then crop a duplicate for the [website or shop](#choose-a-destination). **Choose Glaze separately for each copy.** A visible watermark and an embedded copyright credit are independent choices on either route.
 
 - **Without Glaze**, [export a JPEG in GIMP](#finish-in-gimp) or [run `prepare` on the crop](#finish-with-python).
 - **With Glaze**, [make a smaller PNG, run the Glaze app, then run `prepare` on the result](#optional-glaze-workflow).
+
+## Start a new artwork
+
+From the project folder, run this command with the name of your piece. Change just `work-001` for the next one.
+
+```sh
+python3 scripts/new_artwork.py work-001
+```
+
+The script creates these empty folders and an unpublished gallery draft. It leaves your existing files alone, so you can run it again to add missing folders.
+
+```text
+~/Private/ArtPhotos/work-001/    Save source.tiff and master.xcf here
+    crops/                       Full-size website.png, etsy.png and square.png
+    glaze-input/                 Smaller PNGs to open in Glaze
+    glaze-output/                Images returned by Glaze
+    finished/                    Website JPEGs, thumbnails and shop photos
+
+site/_artwork/work-001.md        Gallery draft with all artwork fields
+site/assets/artwork/             Shared folder for finished website JPEGs
+```
+
+To change the defaults, edit `PHOTO_ROOT`, `FOLDERS` or `DRAFT` at the top of [new_artwork.py](scripts/new_artwork.py). The script fills in `{work_id}` wherever it appears in the template.
 
 ## From Apple Photos to the finished JPEG
 
@@ -35,6 +58,7 @@ flowchart TD
     direct --> jpeg
     convert --> jpeg
     jpeg --> web["Website<br/>Gallery image and alt text"]
+    jpeg --> thumb["Small thumbnail<br/>Preview up to 320 px"]
     jpeg --> shop["Etsy, Big Cartel or Shopify<br/>Product photo"]
 ```
 
@@ -63,6 +87,7 @@ In GIMP, choose **Tools → Transform Tools → Crop**. For a free crop, turn **
 | Destination | Python target | Suggested framing | Long edge | Example output |
 | --- | --- | --- | ---: | --- |
 | [Website](#website) | `website` (default) | Free crop with the edges and signature in view | 1,000 px | 1,000 × 750 for a 4:3 photo |
+| [Small thumbnail](#small-thumbnail) | `thumbnail` | Reuse the website or square crop | 320 px | 320 × 240 for a 4:3 photo, 320 × 320 for a square |
 | [Etsy](#etsy) | `etsy` | Landscape 4:3 with space for thumbnails | 2,700 px | 2,700 × 2,025 |
 | [Big Cartel](#big-cartel) | `bigcartel` | Square 1:1 with the piece centered | 1,000 px | 1,000 × 1,000 |
 | [Shopify](#shopify) | `shopify` | The same full-size square crop | 2,048 px | 2,048 × 2,048 |
@@ -77,7 +102,7 @@ This route goes straight from the cropped duplicate to a JPEG without Glaze or T
 
 1. Choose **Image → Scale Image** and select **px**. With width and height linked, enter the destination's long edge in the larger dimension and click **Scale**. Smaller photos can stay at their current size.
 2. For a visible credit, use the Text tool to add a line of lettering to the scaled copy.
-3. Choose **File → Export As** and give the copy a name like `work-001-website.jpg`. Set **Quality** to **85**, keep sRGB and leave out EXIF, XMP, IPTC, comments and thumbnails. Click **Export**.
+3. Choose **File → Export As** and save the copy in `finished/` as `website.jpg`, `thumbnail.jpg`, `etsy.jpg`, `bigcartel.jpg` or `shopify.jpg`. Set **Quality** to **85**, keep sRGB and leave out EXIF, XMP, IPTC, comments and embedded thumbnails. Click **Export**.
 
 For two shop sizes, duplicate the full-size square crop before scaling either copy. Both JPEGs are ready for [their destinations](#use-the-finished-jpeg).
 
@@ -85,7 +110,7 @@ For two shop sizes, duplicate the full-size square crop before scaling either co
 
 For either Python route, use the cropped duplicate at its full size. Choose **Image → Mode → RGB** and **Image → Flatten Image** to combine the layers. In GIMP 2.10, choose **Image → Precision → 8-bit integer** with **Perceptual gamma (sRGB)** or **Non-linear**. In GIMP 3, look under **Image → Encoding**.
 
-Choose **File → Export As** and save `work-001.png` in the private folder. PNG keeps the crop's pixels intact until the final JPEG export. For a different crop, use a descriptive name such as `work-001-square.png`.
+Choose **File → Export As** and save the crop in `crops/` as `website.png`, `etsy.png` or `square.png`. Big Cartel and Shopify can share `square.png`. PNG keeps the crop's pixels intact until the final JPEG export.
 
 ### Once on this Mac
 
@@ -104,7 +129,7 @@ The examples below use these shortcuts in the same Terminal window. Change `fold
 ```sh
 cd "$HOME/Documents/caseyblalockart"
 folder="$HOME/Private/ArtPhotos/work-001"
-photo="$folder/work-001.png"
+photo="$folder/crops/website.png"
 target="website"
 ```
 
@@ -113,20 +138,34 @@ target="website"
 **Without Glaze**, run `prepare` directly on the [full-size crop](#save-a-crop-for-python) using the [Terminal shortcuts](#choose-the-photo-and-target-in-terminal). An already cropped sRGB photo works here too.
 
 ```sh
-.venv/bin/python3 scripts/artwork.py prepare "$photo" --target "$target"
+.venv/bin/python3 scripts/artwork.py prepare "$photo" "$folder/finished/$target.jpg" --target "$target"
 ```
 
-For the example above, the result is `work-001-website.jpg` beside the PNG. The script applies the camera orientation, scales the photo to fit, clears inherited metadata and writes a quality-85 JPEG. It prints the output path, dimensions and file size. For another version, give it a new filename after the input, such as `"$folder/work-001-website-v2.jpg"`.
+For the example above, the result is `finished/website.jpg`. The script applies the camera orientation, scales the photo to fit, clears inherited metadata and writes a quality-85 JPEG. It prints the output path, dimensions and file size. For another version, use a new output name such as `"$folder/finished/website-v2.jpg"`. Omitting the output path saves a copy beside the input.
 
-**One crop, two shop JPEGs.** To use the same square crop for both shops, run this loop with the full-size square PNG. Each pass starts with the same pixels.
+### Small thumbnail
+
+For a quick preview, reuse the website crop to make `finished/thumbnail.jpg`. For a square preview, use `crops/square.png` in the same command.
+
+```sh
+.venv/bin/python3 scripts/artwork.py prepare "$folder/crops/website.png" \
+  "$folder/finished/thumbnail.jpg" --target thumbnail
+```
+
+The thumbnail stays separate from the larger gallery photo. For the [Glaze workflow](#optional-glaze-workflow), set `target="thumbnail"` in the Terminal shortcuts.
+
+### One crop, two shop JPEGs
+
+To use the same square crop for both shops, run this loop with the full-size square PNG. Each pass starts with the same pixels.
 
 ```sh
 for shop in bigcartel shopify; do
-  .venv/bin/python3 scripts/artwork.py prepare "$folder/work-001-square.png" --target "$shop"
+  .venv/bin/python3 scripts/artwork.py prepare "$folder/crops/square.png" \
+    "$folder/finished/$shop.jpg" --target "$shop"
 done
 ```
 
-This gives you `work-001-square-bigcartel.jpg` and `work-001-square-shopify.jpg`.
+This gives you `finished/bigcartel.jpg` and `finished/shopify.jpg`.
 
 ## Optional Glaze workflow
 
@@ -135,35 +174,35 @@ The [Glaze app](https://glaze.cs.uchicago.edu/downloads.html) does the processin
 ### 1. Size the PNG before Glaze
 
 ```sh
-mkdir -p "$folder/from-glaze/$target"
-.venv/bin/python3 scripts/artwork.py glaze-input "$photo" --target "$target"
+.venv/bin/python3 scripts/artwork.py glaze-input "$photo" \
+  "$folder/glaze-input/$target.png" --target "$target"
 ```
 
-The website example creates **`work-001-website-glaze-input.png`** beside the full-size crop. This is a resized PNG ready to open in Glaze. To add a [visible watermark](#optional-credits), append `--watermark "Your credit"` to the Python command above.
+The website example creates **`glaze-input/website.png`**. This is a resized PNG ready to open in Glaze. To add a [visible watermark](#optional-credits), append `--watermark "Your credit"` to the Python command above.
 
-On a Mac with limited memory, reducing the pixel count can help. A 4,000 × 3,000 photo has 16 times as many pixels as a 1,000 × 750 copy. PNG compression changes the file size on disk while leaving that pixel count alone. For a smaller version, try an 800 px long edge.
+On a Mac with limited memory, reducing the pixel count can help. A 4,000 × 3,000 photo has 16 times as many pixels as a 1,000 × 750 copy. PNG compression changes the file size on disk while leaving that pixel count alone. For the website or shop presets, try an 800 px long edge. The thumbnail is already smaller at 320 px.
 
 ```sh
 .venv/bin/python3 scripts/artwork.py glaze-input "$photo" \
-  "$folder/work-001-$target-800.png" --target "$target" --max-side 800
+  "$folder/glaze-input/$target-800.png" --target "$target" --max-side 800
 ```
 
 ### 2. Process the smaller PNG in Glaze
 
-Open Glaze and drag in the smaller PNG or click **Select**. Set the output folder to `from-glaze/website/` for the website example. Choose the intensity and render time, then click **Run**. The [Glaze guide](https://glaze.cs.uchicago.edu/guide.html) and [FAQ](https://glaze.cs.uchicago.edu/faq.html) explain the settings.
+Open Glaze and drag in the smaller PNG or click **Select**. Set the output folder to `glaze-output/`. Choose the intensity and render time, then click **Run**. The [Glaze guide](https://glaze.cs.uchicago.edu/guide.html) and [FAQ](https://glaze.cs.uchicago.edu/faq.html) explain the settings.
 
-For the next command, name the returned image `result.png` in the output folder. If Glaze returned a JPEG, use `result.jpg` in both Finder and the command. For another render, start from the smaller input PNG. To skip Glaze after all, [export directly from the full-size crop](#finish-with-python).
+For the next command, name the returned image after the destination, such as `website.png`. If Glaze returned a JPEG, keep its `.jpg` extension and use that extension in the command. For another render, start from the smaller input PNG. To skip Glaze after all, [export directly from the full-size crop](#finish-with-python).
 
 For a larger shop image, you can also run Glaze on a computer with more memory and bring the result back to the same folder. [WebGlaze](https://glaze.cs.uchicago.edu/webglaze.html) is an online alternative. It sends the smaller PNG to a third party and returns the result by email.
 
 ### 3. Make the JPEG from the Glaze result
 
 ```sh
-.venv/bin/python3 scripts/artwork.py prepare "$folder/from-glaze/$target/result.png" \
-  "$folder/work-001-$target-glazed.jpg" --target "$target"
+.venv/bin/python3 scripts/artwork.py prepare "$folder/glaze-output/$target.png" \
+  "$folder/finished/$target-glazed.jpg" --target "$target"
 ```
 
-The website example gives you **`work-001-website-glazed.jpg`**. Any visible watermark from the input is already part of the image. For another destination, change `target` and start again from the full-size crop.
+The website example gives you **`finished/website-glazed.jpg`**. Any visible watermark from the input is already part of the image. For another destination, change `target` and `photo` and start again from the full-size crop.
 
 ## Optional credits
 
@@ -178,18 +217,9 @@ Add either option to the end of the indicated command. Replace `Your credit` wit
 
 ### Website
 
-Copy the finished website JPEG to `site/assets/artwork/` as `work-001.jpg`. For a new work, create `site/_artwork/work-001.md`. Replace the example title and alt text with a title and a description of the piece.
+Open the draft created by [new_artwork.py](scripts/new_artwork.py), such as `site/_artwork/work-001.md`. Fill in the title, image description (`alt`) and any other details you want to share. Set `series` to `printmaking`, `drawing-painting` or `sketchbook` for a medium section. For another view, repeat the indented `image`, `alt` and `caption` lines with a different JPEG path. The first image appears in the gallery.
 
-```yaml
----
-title: "Replace with the artwork title"
-images:
-  - image: /assets/artwork/work-001.jpg
-    alt: "Describe the artwork for someone who cannot see it."
----
-```
-
-The first image appears in the gallery. To place the work in a medium section, add `series: printmaking`, `series: drawing-painting` or `series: sketchbook` above `images:`. The [full example](site/_artwork/example.md) also shows fields for artist, year, dimensions, copyright and captions. Its `published: false` setting hides the example.
+When the entry is ready for the gallery, copy your chosen website JPEG into `site/assets/artwork/` as `work-001.jpg` and change `published: false` to `published: true` in the draft. The generated image path already matches that name.
 
 ### Etsy
 
